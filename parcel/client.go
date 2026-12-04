@@ -60,6 +60,51 @@ func (c *Client) GetLabel(labelURL string) ([]byte, error) {
 	return *data, nil
 }
 
+// Cancel cancels an announced parcel at the carrier, or deletes a parcel that
+// was never announced. A parcel that is ready to send is not cancelled right
+// away: Sendcloud queues it and the returned status has IsQueued set.
+// A refusal comes back as a *sendcloud.Error with Sendcloud's message: 400 when
+// the parcel can no longer be cancelled (already cancelled, delivered, or
+// announced more than 42 days ago), 404 for an unknown parcel and 410 when its
+// announcement failed.
+// https://sendcloud.dev/api/v2/parcels/cancel-a-parcel
+func (c *Client) Cancel(ctx context.Context, parcelID int64) (*sendcloud.CancelStatus, error) {
+	req, err := sendcloud.NewRequest(ctx, "POST", "/api/v2/parcels/"+strconv.FormatInt(parcelID, 10)+"/cancel", nil, c.apiKey, c.apiSecret)
+	if err != nil {
+		return nil, err
+	}
+
+	client := http.Client{Timeout: 30 * time.Second}
+	response, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	body, err := ioutil.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	status := sendcloud.CancelStatus{}
+	_ = json.Unmarshal(body, &status)
+
+	if response.StatusCode < 200 || response.StatusCode > 299 {
+		message := status.Message
+		if message == "" {
+			message = string(body)
+		}
+		return nil, &sendcloud.Error{
+			Code:    response.StatusCode,
+			Request: req.URL.String(),
+			Message: message,
+		}
+	}
+
+	status.IsQueued = response.StatusCode == http.StatusAccepted
+	return &status, nil
+}
+
 // Validate and read the incoming webhook
 func (c *Client) ReadParcelWebhook(payload []byte, signature string) (*sendcloud.Parcel, error) {
 	hash := hmac.New(sha256.New, []byte(c.apiSecret))
