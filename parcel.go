@@ -319,6 +319,18 @@ func (l *LabelData) SetResponse(body []byte) error {
 	return nil
 }
 
+// CancelStatus is the result of cancelling a parcel, as Sendcloud reports it.
+type CancelStatus struct {
+	// Status is the outcome Sendcloud gives, e.g. "cancelled" or "deleted".
+	Status string `json:"status"`
+	// Message is Sendcloud's explanation of the outcome.
+	Message string `json:"message"`
+	// IsQueued is true when Sendcloud accepted the cancellation but carries it
+	// out later (HTTP 202): a parcel that is ready to send is watched for 14
+	// days and cancelled when nothing changes.
+	IsQueued bool `json:"-"`
+}
+
 // DocumentFormat is any of the formats a Document can be in.
 type DocumentFormat string
 
