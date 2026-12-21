@@ -2,6 +2,7 @@ package sendcloud
 
 import (
 	"encoding/json"
+	"math"
 	"strconv"
 )
 
@@ -96,7 +97,7 @@ func (sm *MethodResponse) ToMethod() *Method {
 		ID:             sm.ID,
 		Name:           sm.Name,
 		CarrierCode:    sm.Carrier,
-		Amount:         int64(sm.Price) * 100,
+		Amount:         int64(math.Round(sm.Price * 100)),
 		MinWeight:      minWeight,
 		MaxWeight:      maxWeight,
 		IsServicePoint: sm.ServicePointInput != "none",
@@ -104,7 +105,7 @@ func (sm *MethodResponse) ToMethod() *Method {
 	for _, c := range sm.Countries {
 		country := Country{
 			Code:   c.Iso2,
-			Amount: int64(c.Price * 100),
+			Amount: int64(math.Round(c.Price * 100)),
 		}
 		method.Countries = append(method.Countries, country)
 	}
