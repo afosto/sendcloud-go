@@ -89,9 +89,9 @@ func (a *MethodListResponseContainer) SetResponse(body []byte) error {
 //Parse methods to a stricter format
 func (sm *MethodResponse) ToMethod() *Method {
 	maxWeightFloat, _ := strconv.ParseFloat(sm.MaxWeight, 64)
-	maxWeight := int64(maxWeightFloat * 1000)
+	maxWeight := int64(math.Round(maxWeightFloat * 1000))
 	minWeightFloat, _ := strconv.ParseFloat(sm.MinWeight, 64)
-	minWeight := int64(minWeightFloat * 1000)
+	minWeight := int64(math.Round(minWeightFloat * 1000))
 
 	method := &Method{
 		ID:             sm.ID,
